@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from langchain_openai import ChatOpenAI
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 
 from src.config import settings
@@ -43,10 +43,10 @@ queries to fill them. Output ONLY the queries, one per line.
 """
 
 
-def _build_llm() -> ChatOpenAI:
-    return ChatOpenAI(
-        model=settings.openai_model,
-        api_key=settings.openai_api_key,
+def _build_llm() -> ChatGroq:
+    return ChatGroq(
+        model=settings.groq_model,
+        api_key=settings.groq_api_key,
         temperature=0.2,
         max_tokens=1024,
     )

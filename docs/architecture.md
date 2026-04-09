@@ -101,11 +101,11 @@ The AI Research Assistant follows a **multi-agent pipeline architecture** where 
 | Component       | Technology                          |
 |----------------|-------------------------------------|
 | Orchestration  | LangGraph                           |
-| LLM            | OpenAI GPT-4o                       |
-| Web Search     | Tavily / SerpAPI                    |
+| LLM            | Groq (Llama 3.3 70B) — Free         |
+| Web Search     | DuckDuckGo (free) / Tavily          |
 | Web Scraping   | BeautifulSoup + httpx               |
 | Vector Store   | ChromaDB                            |
-| Embeddings     | OpenAI text-embedding-3-small       |
+| Embeddings     | HuggingFace all-MiniLM-L6-v2 (local)|
 | Backend API    | FastAPI + Uvicorn                   |
 | Frontend       | Streamlit                           |
 | Tracing        | LangSmith                           |

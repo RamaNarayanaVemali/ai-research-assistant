@@ -1,4 +1,4 @@
-"""Web search tool — abstraction layer over Tavily and SerpAPI.
+"""Web search tool — abstraction layer over DuckDuckGo and Tavily.
 
 Provides a unified interface for executing search queries across
 different search providers. Results are normalized into a consistent
@@ -17,13 +17,36 @@ from src.utils import get_logger
 logger = get_logger(__name__)
 
 
+async def _search_duckduckgo(query: str, max_results: int) -> list[dict]:
+    """Execute search using DuckDuckGo (free, no API key needed)."""
+    from duckduckgo_search import DDGS
+
+    loop = asyncio.get_event_loop()
+
+    def _do_search():
+        with DDGS() as ddgs:
+            return list(ddgs.text(query, max_results=max_results))
+
+    raw_results = await loop.run_in_executor(None, _do_search)
+
+    results = []
+    for item in raw_results:
+        results.append({
+            "title": item.get("title", ""),
+            "url": item.get("href", ""),
+            "snippet": item.get("body", ""),
+            "score": 0.0,
+        })
+
+    return results
+
+
 async def _search_tavily(query: str, max_results: int) -> list[dict]:
-    """Execute search using Tavily API."""
+    """Execute search using Tavily API (optional, requires API key)."""
     from tavily import TavilyClient
 
     client = TavilyClient(api_key=settings.tavily_api_key)
 
-    # Tavily's search is synchronous, run in executor
     loop = asyncio.get_event_loop()
     response = await loop.run_in_executor(
         None,
@@ -47,34 +70,6 @@ async def _search_tavily(query: str, max_results: int) -> list[dict]:
     return results
 
 
-async def _search_serpapi(query: str, max_results: int) -> list[dict]:
-    """Execute search using SerpAPI."""
-    import httpx
-
-    params = {
-        "q": query,
-        "api_key": settings.serpapi_api_key,
-        "engine": "google",
-        "num": max_results,
-    }
-
-    async with httpx.AsyncClient() as client:
-        response = await client.get("https://serpapi.com/search", params=params, timeout=20)
-        response.raise_for_status()
-        data = response.json()
-
-    results = []
-    for item in data.get("organic_results", []):
-        results.append({
-            "title": item.get("title", ""),
-            "url": item.get("link", ""),
-            "snippet": item.get("snippet", ""),
-            "score": item.get("position", 0),
-        })
-
-    return results[:max_results]
-
-
 async def execute_search(state: dict[str, Any]) -> dict[str, Any]:
     """Execute web searches for all pending sub-queries.
 
@@ -85,7 +80,6 @@ async def execute_search(state: dict[str, Any]) -> dict[str, Any]:
     existing_results = list(state.get("search_results", []))
     visited_urls = set(state.get("visited_urls", set()))
 
-    # Determine which queries to search (last batch of new queries)
     current_hop = state.get("current_hop", 1)
     depth = state.get("depth", "comprehensive")
     max_results = {"quick": 3, "moderate": 5, "comprehensive": settings.max_search_results}.get(depth, 5)
@@ -93,9 +87,9 @@ async def execute_search(state: dict[str, Any]) -> dict[str, Any]:
     # Only search queries from the current hop
     queries_to_search = sub_queries[-(max_results):]
 
-    logger.info("Searching %d queries (hop=%d, provider=%s)", len(queries_to_search), current_hop, settings.search_provider)
+    logger.info("Searching %d queries (hop=%d, provider=%s)", len(queries_to_search), current_hop, settings.search_provider.value)
 
-    search_fn = _search_tavily if settings.search_provider == "tavily" else _search_serpapi
+    search_fn = _search_duckduckgo if settings.search_provider == "duckduckgo" else _search_tavily
 
     all_new_results = []
     for query in queries_to_search:

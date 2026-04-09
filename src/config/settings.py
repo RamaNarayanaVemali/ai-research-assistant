@@ -19,8 +19,8 @@ class ResearchDepth(str, Enum):
 
 
 class SearchProvider(str, Enum):
+    DUCKDUCKGO = "duckduckgo"
     TAVILY = "tavily"
-    SERPAPI = "serpapi"
 
 
 class Settings(BaseSettings):
@@ -33,25 +33,24 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # ── LLM ──────────────────────────────────────────────
-    openai_api_key: str = Field(..., description="OpenAI API key")
-    openai_model: str = Field(default="gpt-4o", description="OpenAI model name")
+    # ── LLM (Groq - Free) ───────────────────────────────
+    groq_api_key: str = Field(..., description="Groq API key (free at console.groq.com)")
+    groq_model: str = Field(default="llama-3.3-70b-versatile", description="Groq model name")
 
     # ── Search ───────────────────────────────────────────
-    tavily_api_key: Optional[str] = Field(default=None, description="Tavily API key")
-    serpapi_api_key: Optional[str] = Field(default=None, description="SerpAPI key")
-    search_provider: SearchProvider = Field(default=SearchProvider.TAVILY)
+    search_provider: SearchProvider = Field(default=SearchProvider.DUCKDUCKGO)
+    tavily_api_key: Optional[str] = Field(default=None, description="Tavily API key (optional)")
     max_search_results: int = Field(default=10, ge=1, le=50)
 
     # ── LangSmith ────────────────────────────────────────
-    langchain_tracing_v2: bool = Field(default=True)
+    langchain_tracing_v2: bool = Field(default=False)
     langchain_api_key: Optional[str] = Field(default=None)
     langchain_project: str = Field(default="ai-research-assistant")
     langchain_endpoint: str = Field(default="https://api.smith.langchain.com")
 
     # ── RAG / Vector Store ───────────────────────────────
     chroma_persist_dir: str = Field(default="./chroma_db")
-    embedding_model: str = Field(default="text-embedding-3-small")
+    embedding_model: str = Field(default="all-MiniLM-L6-v2")
     chunk_size: int = Field(default=1000, ge=100, le=4000)
     chunk_overlap: int = Field(default=200, ge=0, le=1000)
 

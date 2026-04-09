@@ -22,13 +22,13 @@
 AI Research Assistant is a production-ready, multi-agent research pipeline that automates the process of web research. Given a research question, it:
 
 1. **Plans** — Decomposes the query into focused sub-queries using an LLM strategist
-2. **Searches** — Executes web searches across Tavily or SerpAPI
+2. **Searches** — Executes web searches via DuckDuckGo (free, no API key) or Tavily
 3. **Scrapes** — Fetches and cleans full article content with BeautifulSoup
 4. **Indexes** — Stores content in a ChromaDB vector store for RAG retrieval
 5. **Analyzes** — Identifies gaps and generates follow-up queries for multi-hop research
 6. **Synthesizes** — Produces a comprehensive report with inline citations
 
-The entire pipeline is orchestrated by **LangGraph**, traced by **LangSmith**, served via **FastAPI**, and presented through a **Streamlit** UI.
+The entire pipeline is orchestrated by **LangGraph**, powered by **Groq** (free LLM inference), traced by **LangSmith**, served via **FastAPI**, and presented through a **Streamlit** UI. Uses **HuggingFace sentence-transformers** for fully local, free embeddings.
 
 ---
 
@@ -86,9 +86,8 @@ The entire pipeline is orchestrated by **LangGraph**, traced by **LangSmith**, s
 ### Prerequisites
 
 - Python 3.10+
-- OpenAI API key
-- Tavily API key (or SerpAPI key)
-- Optional: LangSmith API key, Docker
+- Groq API key (free at [console.groq.com](https://console.groq.com))
+- Optional: Tavily API key, LangSmith API key, Docker
 
 ### 1. Clone & Install
 
@@ -113,8 +112,8 @@ cp .env.example .env
 
 Required keys:
 ```env
-OPENAI_API_KEY=your_openai_api_key
-TAVILY_API_KEY=your_tavily_api_key
+GROQ_API_KEY=your_groq_api_key
+# DuckDuckGo search is used by default — no key needed!
 ```
 
 ### 3. Run the Application
@@ -189,15 +188,16 @@ All configuration is managed through environment variables (`.env` file):
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `OPENAI_API_KEY` | — | OpenAI API key (required) |
-| `OPENAI_MODEL` | `gpt-4o` | LLM model for agents |
-| `TAVILY_API_KEY` | — | Tavily search API key |
-| `SERPAPI_API_KEY` | — | SerpAPI key (alternative) |
-| `LANGCHAIN_TRACING_V2` | `true` | Enable LangSmith tracing |
+| `GROQ_API_KEY` | — | Groq API key (free at console.groq.com) |
+| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq LLM model name |
+| `SEARCH_PROVIDER` | `duckduckgo` | Search provider (`duckduckgo` or `tavily`) |
+| `TAVILY_API_KEY` | — | Tavily API key (optional, if using tavily) |
+| `LANGCHAIN_TRACING_V2` | `false` | Enable LangSmith tracing |
 | `LANGCHAIN_API_KEY` | — | LangSmith API key |
 | `DEFAULT_RESEARCH_DEPTH` | `comprehensive` | Default depth setting |
 | `MAX_HOPS` | `3` | Max search-analyze cycles |
 | `MAX_SEARCH_RESULTS` | `10` | Results per search query |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | HuggingFace embedding model (local, free) |
 | `CHUNK_SIZE` | `1000` | RAG chunk size (chars) |
 | `CHUNK_OVERLAP` | `200` | RAG chunk overlap |
 

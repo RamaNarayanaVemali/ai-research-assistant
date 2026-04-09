@@ -1,14 +1,14 @@
 """Embedding function factory for the RAG pipeline.
 
-Provides a centralized way to create and configure embedding functions
-used by the vector store for document indexing and query matching.
+Uses HuggingFace sentence-transformers for fully local, free embeddings.
+No API key required — the model runs on your machine.
 """
 
 from __future__ import annotations
 
 from functools import lru_cache
 
-from langchain_openai import OpenAIEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 
 from src.config import settings
 from src.utils import get_logger
@@ -17,20 +17,22 @@ logger = get_logger(__name__)
 
 
 @lru_cache(maxsize=1)
-def get_embedding_function() -> OpenAIEmbeddings:
-    """Create and cache the OpenAI embedding function.
+def get_embedding_function() -> HuggingFaceEmbeddings:
+    """Create and cache the HuggingFace embedding function.
 
     Uses lru_cache to ensure a single embedding instance is reused
-    across the application, avoiding redundant initialization.
+    across the application, avoiding redundant model loading.
 
     Returns:
-        Configured OpenAIEmbeddings instance.
+        Configured HuggingFaceEmbeddings instance.
     """
-    logger.info("Initializing embedding model: %s", settings.embedding_model)
+    logger.info("Loading local embedding model: %s", settings.embedding_model)
 
-    embeddings = OpenAIEmbeddings(
-        model=settings.embedding_model,
-        api_key=settings.openai_api_key,
+    embeddings = HuggingFaceEmbeddings(
+        model_name=settings.embedding_model,
+        model_kwargs={"device": "cpu"},
+        encode_kwargs={"normalize_embeddings": True},
     )
 
+    logger.info("Embedding model loaded successfully")
     return embeddings

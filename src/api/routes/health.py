@@ -17,7 +17,7 @@ async def health_check() -> HealthResponse:
         "api": "up",
         "vectorstore": "configured",
         "search_provider": settings.search_provider.value,
-        "llm_model": settings.openai_model,
+        "llm_model": settings.groq_model,
     }
 
     # Check LangSmith connectivity
