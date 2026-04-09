@@ -19,7 +19,7 @@ logger = get_logger(__name__)
 
 async def _search_duckduckgo(query: str, max_results: int) -> list[dict]:
     """Execute search using DuckDuckGo (free, no API key needed)."""
-    from duckduckgo_search import DDGS
+    from ddgs import DDGS
 
     loop = asyncio.get_event_loop()
 
@@ -33,8 +33,8 @@ async def _search_duckduckgo(query: str, max_results: int) -> list[dict]:
     for item in raw_results:
         results.append({
             "title": item.get("title", ""),
-            "url": item.get("href", ""),
-            "snippet": item.get("body", ""),
+            "url": item.get("href", item.get("link", "")),
+            "snippet": item.get("body", item.get("snippet", "")),
             "score": 0.0,
         })
 
@@ -78,7 +78,8 @@ async def execute_search(state: dict[str, Any]) -> dict[str, Any]:
     """
     sub_queries = state.get("sub_queries", [])
     existing_results = list(state.get("search_results", []))
-    visited_urls = set(state.get("visited_urls", set()))
+    visited_urls = list(state.get("visited_urls", []))
+    visited_set = set(visited_urls)
 
     current_hop = state.get("current_hop", 1)
     depth = state.get("depth", "comprehensive")
@@ -96,7 +97,7 @@ async def execute_search(state: dict[str, Any]) -> dict[str, Any]:
         try:
             results = await search_fn(query, max_results=max_results)
             # Filter out already-visited URLs
-            fresh = [r for r in results if r["url"] not in visited_urls]
+            fresh = [r for r in results if r["url"] not in visited_set]
             all_new_results.extend(fresh)
             logger.info("Query '%s' returned %d results (%d new)", query[:50], len(results), len(fresh))
         except Exception as e:

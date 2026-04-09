@@ -57,7 +57,7 @@ async def plan_research(state: dict[str, Any]) -> dict[str, Any]:
 
     Node: PLANNING → SEARCHING
     """
-    query = state["query"]
+    query = state.get("query", "")
     depth = state.get("depth", "comprehensive")
 
     num_queries = {"quick": 3, "moderate": 5, "comprehensive": 8}.get(depth, 5)
@@ -89,7 +89,7 @@ async def analyze_gaps(state: dict[str, Any]) -> dict[str, Any]:
 
     Node: ANALYZING → SEARCHING (if more hops) or SYNTHESIZING
     """
-    query = state["query"]
+    query = state.get("query", "")
     current_hop = state.get("current_hop", 1)
     max_hops = state.get("max_hops", 3)
     documents = state.get("documents", [])

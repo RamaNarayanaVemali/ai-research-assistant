@@ -22,7 +22,7 @@ async def store_and_retrieve(state: dict[str, Any]) -> dict[str, Any]:
     Indexes scraped documents, then retrieves the most relevant chunks
     for the original query to provide focused context for analysis.
     """
-    query = state["query"]
+    query = state.get("query", "")
     documents = state.get("documents", [])
 
     if not documents:

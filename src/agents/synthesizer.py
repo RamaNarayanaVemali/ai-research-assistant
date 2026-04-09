@@ -76,7 +76,7 @@ async def synthesize_report(state: dict[str, Any]) -> dict[str, Any]:
 
     Node: SYNTHESIZING → COMPLETE
     """
-    query = state["query"]
+    query = state.get("query", "")
     documents = state.get("documents", [])
     rag_context = state.get("rag_context", "")
     depth = state.get("depth", "comprehensive")

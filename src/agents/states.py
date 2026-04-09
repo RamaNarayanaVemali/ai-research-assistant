@@ -73,7 +73,7 @@ class ResearchState(dict):
 
             # Search results
             "search_results": [],       # list[SearchResult dict]
-            "visited_urls": set(),
+            "visited_urls": [],
 
             # Scraped content
             "documents": [],            # list[SourceDocument dict]

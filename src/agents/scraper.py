@@ -92,12 +92,13 @@ async def scrape_sources(state: dict[str, Any]) -> dict[str, Any]:
     Node: SEARCHING → SCRAPING → ANALYZING
     """
     search_results = state.get("search_results", [])
-    visited = set(state.get("visited_urls", set()))
+    visited_list = list(state.get("visited_urls", []))
+    visited_set = set(visited_list)
     existing_docs = list(state.get("documents", []))
 
     urls_to_scrape = [
         r["url"] for r in search_results
-        if _should_scrape(r.get("url", ""), visited)
+        if _should_scrape(r.get("url", ""), visited_set)
     ][:settings.max_scrape_concurrent]
 
     if not urls_to_scrape:
@@ -120,12 +121,12 @@ async def scrape_sources(state: dict[str, Any]) -> dict[str, Any]:
     for result in results:
         if isinstance(result, dict):
             new_docs.append(result)
-            visited.add(result["url"])
+            visited_list.append(result["url"])
 
     logger.info("Successfully scraped %d/%d URLs", len(new_docs), len(urls_to_scrape))
 
     return {
         "documents": existing_docs + new_docs,
-        "visited_urls": visited,
+        "visited_urls": visited_list,
         "phase": ResearchPhase.ANALYZING.value,
     }
