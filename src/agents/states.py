@@ -3,15 +3,17 @@
 The ResearchState is the central data structure that flows through every node
 in the graph. Each agent reads from and writes to specific fields, enabling
 clean hand-offs between the search, scrape, analyze, and synthesis phases.
+
+Uses TypedDict with Annotated reducers so LangGraph properly tracks and
+merges state across all nodes in the pipeline.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import operator
+from dataclasses import dataclass
 from enum import Enum
-from typing import Annotated, Any
-
-from langgraph.graph.message import add_messages
+from typing import Annotated, Any, TypedDict
 
 
 class ResearchPhase(str, Enum):
@@ -50,42 +52,61 @@ class SearchResult:
     score: float = 0.0
 
 
-class ResearchState(dict):
-    """Typed state dictionary for the research graph.
+def _replace(a: Any, b: Any) -> Any:
+    """Reducer that always takes the latest value."""
+    return b
 
-    Using TypedDict-style access via dict subclass so LangGraph can
-    serialize / checkpoint the state across nodes.
+
+class ResearchState(TypedDict, total=False):
+    """Typed state for the research graph.
+
+    Fields with Annotated[..., _replace] use last-write-wins.
+    Fields with Annotated[..., operator.add] accumulate across nodes.
     """
+    # Input — set once at the start
+    query: Annotated[str, _replace]
+    depth: Annotated[str, _replace]
+    max_hops: Annotated[int, _replace]
 
-    @staticmethod
-    def default() -> dict[str, Any]:
-        return {
-            # Input
-            "query": "",
-            "depth": ResearchDepth.COMPREHENSIVE.value,
-            "max_hops": 3,
+    # Workflow tracking
+    phase: Annotated[str, _replace]
+    current_hop: Annotated[int, _replace]
+    sub_queries: Annotated[list, _replace]
 
-            # Workflow tracking
-            "phase": ResearchPhase.PLANNING.value,
-            "current_hop": 0,
-            "sub_queries": [],
-            "messages": [],
+    # Search results
+    search_results: Annotated[list, _replace]
+    visited_urls: Annotated[list, _replace]
 
-            # Search results
-            "search_results": [],       # list[SearchResult dict]
-            "visited_urls": [],
+    # Scraped content
+    documents: Annotated[list, _replace]
 
-            # Scraped content
-            "documents": [],            # list[SourceDocument dict]
+    # RAG
+    rag_context: Annotated[str, _replace]
 
-            # RAG
-            "rag_context": "",
+    # Output
+    report: Annotated[str, _replace]
+    citations: Annotated[list, _replace]
+    follow_up_questions: Annotated[list, _replace]
 
-            # Output
-            "report": "",
-            "citations": [],
-            "follow_up_questions": [],
+    # Errors
+    errors: Annotated[list, _replace]
 
-            # Errors
-            "errors": [],
-        }
+
+def default_state() -> dict[str, Any]:
+    """Create the default initial state for a research run."""
+    return {
+        "query": "",
+        "depth": ResearchDepth.COMPREHENSIVE.value,
+        "max_hops": 3,
+        "phase": ResearchPhase.PLANNING.value,
+        "current_hop": 0,
+        "sub_queries": [],
+        "search_results": [],
+        "visited_urls": [],
+        "documents": [],
+        "rag_context": "",
+        "report": "",
+        "citations": [],
+        "follow_up_questions": [],
+        "errors": [],
+    }

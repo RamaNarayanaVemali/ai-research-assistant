@@ -1,11 +1,11 @@
 """Tests for research state management."""
 
-from src.agents.states import ResearchState, ResearchPhase, ResearchDepth
+from src.agents.states import ResearchState, ResearchPhase, ResearchDepth, default_state
 
 
 class TestResearchState:
     def test_default_state_has_required_keys(self):
-        state = ResearchState.default()
+        state = default_state()
         assert "query" in state
         assert "depth" in state
         assert "phase" in state
@@ -15,7 +15,7 @@ class TestResearchState:
         assert "citations" in state
 
     def test_default_state_initial_values(self):
-        state = ResearchState.default()
+        state = default_state()
         assert state["query"] == ""
         assert state["phase"] == ResearchPhase.PLANNING.value
         assert state["current_hop"] == 0
@@ -23,7 +23,7 @@ class TestResearchState:
         assert state["errors"] == []
 
     def test_default_depth_is_comprehensive(self):
-        state = ResearchState.default()
+        state = default_state()
         assert state["depth"] == ResearchDepth.COMPREHENSIVE.value
 
 

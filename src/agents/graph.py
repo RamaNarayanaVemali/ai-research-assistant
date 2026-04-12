@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from langgraph.graph import StateGraph, END
 
-from src.agents.states import ResearchState, ResearchPhase
+from src.agents.states import ResearchState, ResearchPhase, default_state
 from src.agents.researcher import plan_research, analyze_gaps
 from src.agents.scraper import scrape_sources
 from src.agents.synthesizer import synthesize_report
@@ -43,18 +43,13 @@ def _route_after_analysis(state: dict) -> str:
     return "synthesize"
 
 
-def _route_after_scrape(state: dict) -> str:
-    """Route from scraping to RAG storage then analysis."""
-    return "rag_store"
-
-
 def build_research_graph() -> StateGraph:
     """Construct and compile the LangGraph research workflow.
 
     Returns:
         Compiled StateGraph ready for invocation.
     """
-    workflow = StateGraph(dict)
+    workflow = StateGraph(ResearchState)
 
     # ── Register Nodes ───────────────────────────────────
     workflow.add_node("plan", plan_research)
@@ -111,7 +106,7 @@ async def run_research(query: str, depth: str = "comprehensive", max_hops: int =
     """
     graph = build_research_graph()
 
-    initial_state = ResearchState.default()
+    initial_state = default_state()
     initial_state.update({
         "query": query,
         "depth": depth,
